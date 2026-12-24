@@ -1,0 +1,26 @@
+# The three finished pages are encrypted secrets, never files in this public repository: a changed page leaves no old version behind.
+name: Publish pages
+on: workflow_dispatch
+permissions:
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - name: Write the pages
+        env:
+          index: ${{ secrets.INDEX_HTML }}
+          privacy: ${{ secrets.PRIVACY_HTML }}
+          terms: ${{ secrets.TERMS_HTML }}
+        run: |
+          mkdir site
+          for p in index privacy terms; do
+            [[ "${!p}" == '<!doctype html>'*'</html>' ]] || { echo "$p is missing or cut off"; exit 1; }
+            printf '%s' "${!p}" > "site/$p.html"
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
